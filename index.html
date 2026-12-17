@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ToWalkAlone — D&D Rules Edition</title>
+<style>
+  :root {
+    --bg: #0f1015; --panel: #181a22; --border: #2c303f;
+    --gold: #d4af37; --gold-dim: #8a7020; --text: #e6e6eb; --muted: #9499ad;
+    --hp: #d94343; --mp: #3b82f6; --xp: #10b981;
+    --Common: #9ca3af; --Uncommon: #22c55e; --Rare: #3b82f6;
+    --Epic: #a855f7; --Legendary: #f59e0b; --Divine: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Georgia, serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .title { color: var(--gold); font-weight: bold; font-size: 1rem; }
+  .badge { font-family: sans-serif; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+  .badge-off { background: #7f1d1d; color: #fca5a5; }
+  .badge-on { background: #064e3b; color: #6ee7b7; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tab { background: #232634; color: var(--text); border: 1px solid var(--border); padding: 6px 9px; border-radius: 6px; font-size: 0.78rem; font-family: sans-serif; font-weight: bold; }
+  .tab.active { background: var(--gold-dim); border-color: var(--gold); color: #fff; }
+  .vitals { background: #13151c; border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.8rem; font-weight: bold; }
+  .xp-bar-bg { width: 100%; height: 4px; background: #1e2230; }
+  .xp-bar-fill { height: 100%; background: var(--xp); width: 0%; }
+  .mods { background: #101218; border-bottom: 1px solid var(--border); padding: 5px 10px; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.72rem; color: var(--muted); }
+  .mods strong { color: var(--gold); }
+  .view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+  .view.active { display: flex; }
+  .scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { background: var(--panel); border: 1px solid var(--border); padding: 13px; border-radius: 10px; line-height: 1.55; font-size: 0.96rem; }
+  .msg.player { background: #1e2230; border-left: 3px solid var(--gold); font-style: italic; color: #cbd5e1; }
+  .msg.system { background: #171923; border: 1px dashed var(--gold-dim); color: var(--gold); font-family: sans-serif; font-size: 0.83rem; text-align: center; }
+  .msg p { margin-bottom: 8px; }
+  .msg p:last-child { margin-bottom: 0; }
+  
+  /* D&D Dice Roll Banner */
+  .dice-card { background: #141722; border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-family: sans-serif; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 0 12px rgba(212, 175, 55, 0.15); }
+  .dice-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--gold); font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+  .dice-math { font-size: 1.05rem; font-weight: bold; color: #fff; }
+  .dice-outcome { font-size: 0.82rem; font-weight: bold; }
+  .pass { color: #34d399; }
+  .fail { color: #f87171; }
+  .crit { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
+
+  .controls { background: var(--panel); border-top: 1px solid var(--border); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .choices { display: grid; grid-template-columns: 1fr; gap: 5px; max-height: 195px; overflow-y: auto; }
+  .choice { background: #222634; color: var(--text); border: 1px solid var(--border); padding: 9px 11px; border-radius: 8px; text-align: left; font-size: 0.86rem; font-family: sans-serif; display: flex; flex-direction: column; gap: 3px; }
+  .choice:active { background: var(--gold-dim); border-color: var(--gold); }
+  .choice-main { line-height: 1.3; }
+  .choice-main b { color: var(--gold); margin-right: 4px; }
+  .choice-check { font-size: 0.74rem; color: #93c5fd; font-weight: bold; }
+  
+  .bar { display: flex; gap: 5px; }
+  .bar input { flex: 1; background: #0f1015; border: 1px solid var(--border); color: var(--text); padding: 9px 10px; border-radius: 8px; font-size: 0.9rem; font-family: sans-serif; }
+  .btn-gold { background: var(--gold); color: #0f1015; border: none; padding: 8px 12px; border-radius: 8px; font-weight: bold; font-family: sans-serif; font-size: 0.84rem; }
+  .btn-dark { background: #2b2f42; color: var(--gold); border: 1px solid var(--gold-dim); padding: 8px 10px; border-radius: 8px; font-weight: bold; font-family: sans-serif; font-size: 0.84rem; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-family: sans-serif; }
+  .card h2 { color: var(--gold); font-family: Georgia, serif; font-size: 1.05rem; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: bold; }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; font-family: sans-serif; font-size: 0.88rem; }
+  .field textarea { min-height: 70px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .stat-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--gold); font-weight: bold; }
+  .stat-cell button { background: #2b2f42; color: #fff; border: 1px solid var(--border); width: 26px; height: 26px; border-radius: 5px; font-weight: bold; }
+  .item { background: var(--bg); border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .item-head { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.92rem; }
+  .item-tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #1e2230; color: var(--gold); }
+  .item-stat { font-size: 0.82rem; color: #93c5fd; font-weight: bold; }
+  .item-desc { font-size: 0.8rem; color: var(--muted); }
+  .loader { text-align: center; color: var(--gold); font-style: italic; font-size: 0.85rem; display: none; padding: 4px; font-family: sans-serif; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="title">⚔️ ToWalkAlone (D&amp;D Edition)</div>
+    <span id="js-badge" class="badge badge-off">[JS: Off]</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="story">📜 Story</button>
+    <button class="tab" data-tab="hero">🧬 Lv.<span id="lvl-num">1</span></button>
+    <button class="tab" data-tab="town">🏪 Town</button>
+    <button class="tab" data-tab="bag">🎒 Bag (<span id="bag-count">2</span>)</button>
+    <button class="tab" data-tab="settings">⚙️ Settings</button>
+  </div>
+</header>
+
+<div class="vitals">
+  <span style="color:var(--hp)">❤️ <span id="hp-val">100/100</span></span>
+  <span style="color:var(--mp)">💧 <span id="mp-val">50/50</span></span>
+  <span style="color:var(--xp)">✨ XP: <span id="xp-val">0/100</span></span>
+  <span style="color:var(--gold)">🪙 <span id="gold-val">40</span></span>
+</div>
+<div class="xp-bar-bg"><div id="xp-bar" class="xp-bar-fill"></div></div>
+<div class="mods" id="mods-bar"></div>
+
+<div id="view-story" class="view active">
+  <div id="feed" class="scroll">
+    <div class="msg system">Welcome to ToWalkAlone D&amp;D Edition! Every attack, Wisdom perception check, Intelligence arcana/investigation check, and risky choice automatically rolls a d20 + your ability modifier against a Difficulty Class (DC).</div>
+  </div>
+  <div id="loader" class="loader">🎲 Rolling d20 &amp; consulting the Dungeon Master...</div>
+  <div class="controls">
+    <div id="choices" class="choices">
+      <button class="choice" id="btn-start">
+        <div class="choice-main"><b>1.</b> Create Your Hero &amp; Begin Adventure</div>
+        <div class="choice-check">🎲 Starts campaign with live d20 skill &amp; attack checks</div>
+      </button>
+    </div>
+    <div class="bar">
+      <button class="btn-dark" id="btn-undo">↩️ Undo</button>
+      <button class="btn-dark" id="btn-d20">🎲 d20</button>
+      <input type="text" id="custom-input" placeholder="Type custom action (DM will roll d20 check)...">
+      <button class="btn-gold" id="btn-act">Act</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-hero" class="view">
+  <div class="scroll">
+    <div class="card">
+      <h2>🧬 Hero Lineage, Class &amp; Skills</h2>
+      <div class="field"><label>Hero Name</label><input type="text" id="hero-name" value="Aric"></div>
+      <div class="field">
+        <label>Race</label>
+        <select id="hero-race">
+          <option value="Human">Human (+1 All Stats, Adaptable)</option>
+          <option value="High Elf">High Elf (+2 INT, +1 DEX, Arcane Sight)</option>
+          <option value="Mountain Dwarf">Mountain Dwarf (+2 CON, +2 STR, Stonecunning)</option>
+          <option value="Tiefling">Tiefling (+2 CHA, +1 INT, Hellish Resistance)</option>
+          <option value="Half-Orc">Half-Orc (+2 STR, +1 CON, Relentless Endurance)</option>
+          <option value="Halfling">Halfling (+2 DEX, +1 CHA, Lucky Rerolls)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Job Class &amp; Unique Skill Set</label>
+        <select id="hero-class">
+          <option value="Paladin">Paladin — Divine Smite, Lay on Hands, Sacred Oath</option>
+          <option value="Rogue">Rogue — Sneak Attack, Shadowstep, Master Lockpick</option>
+          <option value="Wizard">Wizard — Arcane Bolt, Fireball, Eldritch Shield</option>
+          <option value="Barbarian">Barbarian — Reckless Rage, Cleave, Unarmored Defense</option>
+          <option value="Ranger">Ranger — Hunters Mark, Twin Shot, Beast Tracking</option>
+          <option value="Cleric">Cleric — Guiding Bolt, Mass Heal, Turn Undead</option>
+        </select>
+      </div>
+      <p id="skill-preview" style="font-size:0.82rem; color:#93c5fd;"></p>
+    </div>
+    <div class="card">
+      <h2>📊 Ability Scores &amp; d20 Modifiers (Unspent Points: <span id="stat-pts" style="color:#10b981;">2</span>)</h2>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">Higher scores add bigger bonuses (+1 to +5) to every d20 Attack, Wisdom, Intelligence, and Skill roll.</p>
+      <div class="stat-grid" id="stat-grid"></div>
+      <button class="btn-gold" id="btn-save-hero">Save Hero &amp; Return</button>
+    </div>
+  </div>
+</div>
+
+<div id="view-town" class="view">
+  <div class="scroll">
+    <div class="card">
+      <h2>🏨 The Silver Flagon Inn</h2>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">Rest to restore full HP &amp; Mana, or walk into the town square in your adventure.</p>
+      <div class="bar">
+        <button class="btn-gold" id="btn-inn">🛏️ Rest at Inn (15g)</button>
+        <button class="btn-dark" id="btn-town-story">🚶 Enter Town in Story</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>⚒️ Town Merchants &amp; Celestial Sanctum</h2>
+      <div class="field">
+        <label>Select Merchant District</label>
+        <select id="shop-select">
+          <option value="blacksmith">Ironforge Blacksmith (Weapons &amp; Armor)</option>
+          <option value="apothecary">Arcane Apothecary (Potions &amp; Relics)</option>
+          <option value="sanctum">Celestial Sanctum (Legendary &amp; Divine Artifacts)</option>
+        </select>
+      </div>
+      <div id="shop-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-bag" class="view">
+  <div class="scroll">
+    <div class="card">
+      <h2>🎒 Satchel &amp; Equipped Gear</h2>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">Rarities: Common &rarr; Uncommon &rarr; Rare &rarr; Epic &rarr; Legendary &rarr; <span style="color:var(--Divine); font-weight:bold;">Divine</span></p>
+      <div id="bag-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-settings" class="view">
+  <div class="scroll">
+    <div class="card">
+      <h2>⚙️ Dungeon Master &amp; Luck Settings</h2>
+      <div class="field"><label>Google Gemini API Key</label><input type="password" id="api-key" placeholder="Paste AIzaSy... key here"></div>
+      <div class="field">
+        <label>🤖 AI Model</label>
+        <select id="model-set">
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Fast &amp; Free Tier)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash (Balanced)</option>
+          <option value="gemini-3.6-flash">Gemini 3.6 Flash (Alternative)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>⚔️ Difficulty Level (Affects Enemy AC &amp; Skill Check DCs)</label>
+        <select id="diff-set">
+          <option value="Story Mode (Low DCs 8-10, forgiving enemies)">Story Mode (Easy)</option>
+          <option value="Balanced Adventurer (Standard D&D 5e DCs 10-15)">Balanced Adventurer (Normal)</option>
+          <option value="Brutal Hardcore (High DCs 14-18, deadly enemies)">Brutal Hardcore (Hard)</option>
+          <option value="Nightmare (Extreme DCs 16-22, lethal bosses)">Nightmare (Extreme)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>✨ Item Rarity Luck (Includes Divine Tier)</label>
+        <select id="rarity-set">
+          <option value="1x Unlucky (Mostly Common gear)">1x - Unlucky (Common)</option>
+          <option value="2x Standard (Common/Uncommon, occasional Rare)">2x - Standard Rarity</option>
+          <option value="5x Blessed (Frequent Rare, Epic, and Legendary)">5x - Blessed (Epic/Legendary)</option>
+          <option value="10x Godlike (Frequent Legendary and Divine artifacts)">10x - Godlike (Legendary/Divine)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>🎁 Item Drop Rate</label>
+        <select id="drop-set">
+          <option value="Scarce (25% drop rate)">Scarce (25% Drop Rate)</option>
+          <option value="Normal (50% drop rate)">Normal (50% Drop Rate)</option>
+          <option value="Abundant (85% drop rate)">Abundant (85% Drop Rate)</option>
+          <option value="100% Guaranteed Treasure every encounter">100% Guaranteed Treasure</option>
+        </select>
+      </div>
+      <div class="field"><label>🛠️ Custom World &amp; Rule Tweaks</label><textarea id="custom-rules" placeholder="Optional: Describe custom world lore, companions, or house rules..."></textarea></div>
+      <div class="bar" style="flex-wrap:wrap;">
+        <button class="btn-gold" id="btn-save-settings">Save Settings</button>
+        <button class="btn-dark" id="btn-export">📤 Export</button>
+        <button class="btn-dark" id="btn-import">📥 Import</button>
+        <button class="btn-dark" id="btn-reset" style="color:#f87171;">Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="game-data">{"skills": {"Paladin": "Divine Smite (+1d8 radiant damage), Lay on Hands (heal 25 HP), Sacred Oath", "Rogue": "Sneak Attack (+2d6 damage from stealth), Shadowstep, Master Lockpick", "Wizard": "Arcane Bolt, Fireball (AoE fire damage), Eldritch Shield (+3 AC)", "Barbarian": "Reckless Rage (half physical damage taken, +3 melee dmg), Cleave", "Ranger": "Hunters Mark (+1d6 tracking/dmg), Twin Shot, Beast Tracking", "Cleric": "Guiding Bolt, Mass Heal (restore 35 HP), Turn Undead"}, "shops": {"blacksmith": [{"name": "Steel Longsword", "rarity": "Uncommon", "type": "Weapon", "stat": "1d8+2 Slashing", "desc": "Well-balanced knights blade.", "price": 35, "value": 15}, {"name": "Mithril Chainmail", "rarity": "Rare", "type": "Armor", "stat": "+3 AC, Light", "desc": "Silvery rings woven by dwarf-smiths.", "price": 85, "value": 40}, {"name": "Sunfire Greatsword", "rarity": "Epic", "type": "Weapon", "stat": "2d6+4 Slashing + 1d6 Fire", "desc": "Glows like a dying star.", "price": 180, "value": 90}], "apothecary": [{"name": "Greater Healing Potion", "rarity": "Uncommon", "type": "Consumable", "stat": "Restores 45 HP", "desc": "Crimson elixir brewed with moonpetal.", "price": 25, "value": 10}, {"name": "Aether Mana Draught", "rarity": "Uncommon", "type": "Consumable", "stat": "Restores 35 MP", "desc": "Sparkling sapphire tonic.", "price": 25, "value": 10}, {"name": "Ring of Arcana", "rarity": "Rare", "type": "Accessory", "stat": "+2 INT, +15 Max MP", "desc": "Carved from a fallen meteor.", "price": 95, "value": 45}], "sanctum": [{"name": "Aegis of the Dawn", "rarity": "Legendary", "type": "Armor", "stat": "+5 AC, Fire & Radiant Resist", "desc": "Carried by the First Paladin.", "price": 320, "value": 160}, {"name": "Mjolnir, Sky-Breaker", "rarity": "Divine", "type": "Weapon", "stat": "3d8+6 Thunder + Stun on Crit", "desc": "Forged in the heart of a dying star.", "price": 750, "value": 375}, {"name": "Crown of the Eternal Sovereign", "rarity": "Divine", "type": "Accessory", "stat": "+4 All Stats, +50 Max HP/MP", "desc": "Radiates undeniable godlike authority.", "price": 900, "value": 450}]}, "defaultState": {"name": "Aric", "race": "Human", "heroClass": "Paladin", "level": 1, "xp": 0, "nextXp": 100, "statPoints": 2, "stats": {"STR": 14, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 14}, "hp": 100, "maxHp": 100, "mp": 50, "maxMp": 50, "gold": 40, "inventory": [{"name": "Iron Shortsword", "rarity": "Common", "type": "Weapon", "stat": "1d6+1 Slashing", "desc": "Reliable starter blade.", "value": 8, "equipped": true}, {"name": "Minor Healing Potion", "rarity": "Common", "type": "Consumable", "stat": "Restores 25 HP", "desc": "Basic herbal draught.", "value": 5, "equipped": false}], "history": [], "undoStack": [], "lastRoll": null}}</script>
+<script>
+(function() {
+  var badge = document.getElementById("js-badge");
+  badge.textContent = "[JS: Ready]";
+  badge.className = "badge badge-on";
+
+  var CFG = JSON.parse(document.getElementById("game-data").textContent);
+  var state = JSON.parse(JSON.stringify(CFG.defaultState));
+  var mem = {};
+
+  function getVal(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || ""; } }
+  function setVal(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
+  function modNum(n) { return Math.floor((n - 10) / 2); }
+  function modStr(n) { var m = modNum(n); return (m >= 0 ? "+" : "") + m; }
+  function saveState() { setVal("twa_dnd_save", JSON.stringify(state)); }
+
+  function showView(name) {
+    var tabs = document.querySelectorAll(".tab");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle("active", tabs[i].getAttribute("data-tab") === name);
+    }
+    var views = document.querySelectorAll(".view");
+    for (var j = 0; j < views.length; j++) {
+      views[j].classList.toggle("active", views[j].id === "view-" + name);
+    }
+    if (name === "hero") renderStats();
+    if (name === "bag") renderBag();
+    if (name === "town") renderShop();
+  }
+
+  function refreshHeader() {
+    document.getElementById("lvl-num").textContent = state.level;
+    document.getElementById("hp-val").textContent = state.hp + "/" + state.maxHp;
+    document.getElementById("mp-val").textContent = state.mp + "/" + state.maxMp;
+    document.getElementById("xp-val").textContent = state.xp + "/" + state.nextXp;
+    document.getElementById("gold-val").textContent = state.gold;
+    document.getElementById("bag-count").textContent = state.inventory.length;
+    document.getElementById("xp-bar").style.width = Math.min(100, Math.round((state.xp / state.nextXp) * 100)) + "%";
+    var keys = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+    var html = "";
+    for (var i = 0; i < keys.length; i++) {
+      html += "<span>" + keys[i] + " <strong>" + modStr(state.stats[keys[i]]) + "</strong></span>";
+    }
+    document.getElementById("mods-bar").innerHTML = html;
+  }
+
+  function appendDiceCard(check) {
+    if (!check || !check.checkType) return;
+    var feed = document.getElementById("feed");
+    var card = document.createElement("div");
+    card.className = "dice-card";
+    var isCritSuccess = check.d20 === 20;
+    var isCritFail = check.d20 === 1;
+    var outcomeClass = isCritSuccess || isCritFail ? "crit" : (check.passed ? "pass" : "fail");
+    var outcomeText = isCritSuccess ? "NATURAL 20 — CRITICAL SUCCESS!" :
+                      (isCritFail ? "NATURAL 1 — CRITICAL FAILURE!" :
+                      (check.passed ? "SUCCESS (Beat DC/AC " + check.dc + ")" : "FAILED (Missed DC/AC " + check.dc + ")"));
+    var modSign = check.modifier >= 0 ? "+" + check.modifier : "" + check.modifier;
+    var dmgPart = check.damage ? " | 💥 Damage: " + check.damage : "";
+
+    card.innerHTML =
+      "<div class='dice-top'><span>🎲 " + check.checkType + "</span><span>Target DC/AC: " + check.dc + "</span></div>" +
+      "<div class='dice-math'>d20 (" + check.d20 + ") " + modSign + " (" + (check.statUsed || "MOD") + ") = " + check.total + dmgPart + "</div>" +
+      "<div class='dice-outcome " + outcomeClass + "'>" + outcomeText + "</div>";
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function appendMsg(text, cls) {
+    var feed = document.getElementById("feed");
+    var box = document.createElement("div");
+    box.className = "msg " + cls;
+    var parts = String(text).split(String.fromCharCode(10));
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].trim()) {
+        var p = document.createElement("p");
+        p.textContent = parts[i];
+        box.appendChild(p);
+      }
+    }
+    feed.appendChild(box);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function renderChoices(list) {
+    var box = document.getElementById("choices");
+    box.innerHTML = "";
+    for (var i = 0; i < Math.min(4, list.length); i++) {
+      (function(item, idx) {
+        var isObj = (typeof item === "object" && item !== null);
+        var labelText = isObj ? item.text : String(item);
+        var checkTag = isObj && item.check ? item.check : "🎲 d20 Check";
+        var b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = "<div class='choice-main'><b>" + (idx + 1) + ".</b> " + labelText + "</div>" +
+                      "<div class='choice-check'>" + checkTag + "</div>";
+        b.addEventListener("click", function() {
+          takeTurn(labelText + " [" + checkTag + "]", labelText, isObj ? item : null);
+        });
+        box.appendChild(b);
+      })(list[i], i);
+    }
+  }
+
+  function renderStats() {
+    document.getElementById("stat-pts").textContent = state.statPoints;
+    var grid = document.getElementById("stat-grid");
+    grid.innerHTML = "";
+    var keys = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+    for (var i = 0; i < keys.length; i++) {
+      (function(k) {
+        var cell = document.createElement("div");
+        cell.className = "stat-cell";
+        var label = document.createElement("span");
+        label.textContent = k + ": " + state.stats[k] + " (" + modStr(state.stats[k]) + ")";
+        var btns = document.createElement("div");
+        var minus = document.createElement("button");
+        minus.textContent = "-";
+        minus.addEventListener("click", function() {
+          if (state.stats[k] > 8) { state.stats[k]--; state.statPoints++; renderStats(); refreshHeader(); }
+        });
+        var plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.addEventListener("click", function() {
+          if (state.statPoints > 0) { state.stats[k]++; state.statPoints--; renderStats(); refreshHeader(); }
+        });
+        btns.appendChild(minus);
+        btns.appendChild(document.createTextNode(" "));
+        btns.appendChild(plus);
+        cell.appendChild(label);
+        cell.appendChild(btns);
+        grid.appendChild(cell);
+      })(keys[i]);
+    }
+  }
+
+  function renderShop() {
+    var key = document.getElementById("shop-select").value;
+    var items = CFG.shops[key] || [];
+    var list = document.getElementById("shop-list");
+    list.innerHTML = "";
+    for (var i = 0; i < items.length; i++) {
+      (function(it) {
+        var card = document.createElement("div");
+        card.className = "item";
+        card.style.borderLeftColor = "var(--" + it.rarity + ")";
+        card.innerHTML = "<div class='item-head'><span>" + it.name + "</span><span class='item-tag'>" + it.rarity + " • " + it.type + "</span></div>" +
+          "<div class='item-stat'>" + it.stat + "</div><div class='item-desc'>" + it.desc + "</div>";
+        var buy = document.createElement("button");
+        buy.className = "btn-gold";
+        buy.style.marginTop = "6px";
+        buy.textContent = "Buy for " + it.price + " Gold";
+        buy.addEventListener("click", function() {
+          if (state.gold < it.price) { alert("Not enough Gold!"); return; }
+          state.gold -= it.price;
+          state.inventory.push({ name: it.name, rarity: it.rarity, type: it.type, stat: it.stat, desc: it.desc, value: it.value, equipped: false });
+          saveState();
+          refreshHeader();
+          alert("Purchased " + it.name + "!");
+        });
+        card.appendChild(buy);
+        list.appendChild(card);
+      })(items[i]);
+    }
+  }
+
+  function renderBag() {
+    var list = document.getElementById("bag-list");
+    list.innerHTML = "";
+    if (!state.inventory.length) {
+      list.innerHTML = "<p style='color:var(--muted)'>Your satchel is empty.</p>";
+      return;
+    }
+    for (var i = 0; i < state.inventory.length; i++) {
+      (function(it, idx) {
+        var r = it.rarity || "Common";
+        var card = document.createElement("div");
+        card.className = "item";
+        card.style.borderLeftColor = "var(--" + r + ")";
+        card.innerHTML = "<div class='item-head'><span>" + it.name + "</span><span class='item-tag'>" + r + " • " + (it.type || "Item") + "</span></div>" +
+          "<div class='item-stat'>" + (it.stat || "") + "</div><div class='item-desc'>" + (it.desc || "") + "</div>";
+        var row = document.createElement("div");
+        row.className = "bar";
+        row.style.marginTop = "6px";
+        var useBtn = document.createElement("button");
+        useBtn.className = "btn-gold";
+        useBtn.textContent = it.type === "Consumable" ? "Use" : (it.equipped ? "Equipped ✓" : "Equip");
+        useBtn.addEventListener("click", function() {
+          if (it.type === "Consumable") {
+            if (it.stat && it.stat.indexOf("MP") !== -1) state.mp = Math.min(state.maxMp, state.mp + 35);
+            else state.hp = Math.min(state.maxHp, state.hp + 35);
+            state.inventory.splice(idx, 1);
+          } else {
+            it.equipped = !it.equipped;
+          }
+          saveState();
+          refreshHeader();
+          renderBag();
+        });
+        var sellBtn = document.createElement("button");
+        sellBtn.className = "btn-dark";
+        sellBtn.textContent = "Sell (+" + (it.value || 5) + "g)";
+        sellBtn.addEventListener("click", function() {
+          state.gold += (it.value || 5);
+          state.inventory.splice(idx, 1);
+          saveState();
+          refreshHeader();
+          renderBag();
+        });
+        row.appendChild(useBtn);
+        row.appendChild(sellBtn);
+        card.appendChild(row);
+        list.appendChild(card);
+      })(state.inventory[i], i);
+    }
+  }
+
+  function addXP(amt) {
+    if (!amt || amt <= 0) return;
+    state.xp += amt;
+    while (state.xp >= state.nextXp) {
+      state.xp -= state.nextXp;
+      state.level++;
+      state.nextXp = Math.round(state.nextXp * 1.4);
+      state.maxHp += 15;
+      state.maxMp += 10;
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      state.statPoints += 2;
+      appendMsg("LEVEL UP! You reached Level " + state.level + "! (+15 Max HP, +10 Max MP, +2 Stat Points in Hero)", "system");
+    }
+  }
+
+  function takeTurn(promptText, label, choiceMeta) {
+    var key = getVal("twa_key");
+    if (!key) { showView("settings"); alert("Paste your free Google Gemini API key first!"); return; }
+
+    var snap = JSON.parse(JSON.stringify(state));
+    snap.undoStack = [];
+    state.undoStack.push(snap);
+    if (state.undoStack.length > 10) state.undoStack.shift();
+
+    appendMsg(label, "player");
+    document.getElementById("loader").style.display = "block";
+    document.getElementById("choices").innerHTML = "";
+
+    var rawD20 = state.lastRoll ? state.lastRoll : (Math.floor(Math.random() * 20) + 1);
+    state.lastRoll = null;
+
+    var statMap = {
+      STR: modNum(state.stats.STR),
+      DEX: modNum(state.stats.DEX),
+      CON: modNum(state.stats.CON),
+      INT: modNum(state.stats.INT),
+      WIS: modNum(state.stats.WIS),
+      CHA: modNum(state.stats.CHA)
+    };
+
+    var preRollHint = " [ACTUAL PHYSICAL D20 ROLLED BY ENGINE = " + rawD20 + ". " +
+      "Player Modifiers: STR=" + modStr(state.stats.STR) + ", DEX=" + modStr(state.stats.DEX) +
+      ", CON=" + modStr(state.stats.CON) + ", INT=" + modStr(state.stats.INT) +
+      ", WIS=" + modStr(state.stats.WIS) + ", CHA=" + modStr(state.stats.CHA) +
+      ". You MUST use d20=" + rawD20 + " in diceCheck!]";
+
+    var sysPrompt = "You are a strict D&D 5e / Baldur's Gate Dungeon Master for ToWalkAlone. " +
+      "Hero: " + state.name + ", Level " + state.level + " " + state.race + " " + state.heroClass + ". " +
+      "Skills: " + (CFG.skills[state.heroClass] || "") + ". " +
+      "Stats: STR " + state.stats.STR + " (" + modStr(state.stats.STR) + "), DEX " + state.stats.DEX + " (" + modStr(state.stats.DEX) + "), CON " + state.stats.CON + " (" + modStr(state.stats.CON) + "), INT " + state.stats.INT + " (" + modStr(state.stats.INT) + "), WIS " + state.stats.WIS + " (" + modStr(state.stats.WIS) + "), CHA " + state.stats.CHA + " (" + modStr(state.stats.CHA) + "). " +
+      "Difficulty: " + (getVal("twa_diff") || "Balanced Adventurer") + ". Rarity Luck: " + (getVal("twa_rarity") || "Standard") + ". Drop Rate: " + (getVal("twa_drop") || "Normal") + ". " +
+      "Custom Rules: " + (getVal("twa_rules") || "Classic D&D high fantasy world") + ". " +
+      "Vitals: HP " + state.hp + "/" + state.maxHp + ", MP " + state.mp + "/" + state.maxMp + ", Gold " + state.gold + ". " +
+      "Inventory: " + JSON.stringify(state.inventory) + ". " +
+      "D&D RULES: " +
+      "1. EVERY action, attack, Wisdom check (Perception, Insight, Survival, Medicine), Intelligence check (Arcana, Investigation, History, Nature), Charisma check, or Dexterity check MUST be resolved using the exact d20 roll provided (" + rawD20 + ") + the appropriate stat modifier against a fair DC or Enemy AC. " +
+      "2. If d20 is 1, narrate a dramatic critical fumble. If d20 is 20, narrate a heroic critical success (double damage on attacks). " +
+      "3. For attacks, calculate weapon/spell damage dice (e.g. '1d8+2 = 7 Slashing') and include it in diceCheck.damage. " +
+      "4. ALWAYS provide EXACTLY 4 distinct choices as objects, each showing what D&D check it triggers (e.g. 'Attack with Longsword' with check '⚔️ Attack Roll (STR +2) vs AC 13', 'Search the runes' with check '🧠 Intelligence (Arcana +0) DC 12', 'Sense ambush' with check '👁️ Wisdom (Perception +1) DC 11'). " +
+      "5. Respond ONLY with valid JSON: " +
+      '{"diceCheck":{"checkType":"Wisdom (Perception) Check","statUsed":"WIS","d20":' + rawD20 + ',"modifier":1,"total":15,"dc":12,"passed":true,"damage":""},"story":"...","hp":100,"mp":50,"gold":40,"xpGained":25,"inventory":[{"name":"...","rarity":"Rare","type":"Weapon","stat":"1d8+2","desc":"...","value":30,"equipped":false}],"choices":[{"text":"Choice 1","check":"⚔️ Attack (STR) vs AC 13"},{"text":"Choice 2","check":"👁️ Wisdom (Perception) DC 12"},{"text":"Choice 3","check":"🧠 Intelligence (Investigation) DC 11"},{"text":"Choice 4","check":"🎭 Charisma (Persuasion) DC 13"}]}';
+
+    state.history.push({ role: "user", parts: [{ text: promptText + preRollHint }], display: label });
+    var recent = [];
+    for (var i = Math.max(0, state.history.length - 12); i < state.history.length; i++) {
+      recent.push({ role: state.history[i].role, parts: state.history[i].parts });
+    }
+
+    var model = getVal("twa_model") || "gemini-3.5-flash-lite";
+    fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: sysPrompt }] },
+        contents: recent,
+        generationConfig: { responseMimeType: "application/json", temperature: 0.85 }
+      })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      document.getElementById("loader").style.display = "none";
+      if (data.error) throw new Error(data.error.message);
+      var raw = data.candidates[0].content.parts[0].text;
+      var parsed = JSON.parse(raw);
+
+      if (parsed.diceCheck) {
+        parsed.diceCheck.d20 = rawD20;
+        var st = (parsed.diceCheck.statUsed || "").toUpperCase();
+        if (statMap.hasOwnProperty(st)) parsed.diceCheck.modifier = statMap[st];
+        parsed.diceCheck.total = rawD20 + (Number(parsed.diceCheck.modifier) || 0);
+        if (rawD20 === 20) parsed.diceCheck.passed = true;
+        else if (rawD20 === 1) parsed.diceCheck.passed = false;
+        else parsed.diceCheck.passed = (parsed.diceCheck.total >= (Number(parsed.diceCheck.dc) || 10));
+      }
+
+      if (typeof parsed.hp === "number") state.hp = Math.min(state.maxHp, Math.max(0, parsed.hp));
+      if (typeof parsed.mp === "number") state.mp = Math.min(state.maxMp, Math.max(0, parsed.mp));
+      if (typeof parsed.gold === "number") state.gold = parsed.gold;
+      if (Array.isArray(parsed.inventory)) state.inventory = parsed.inventory;
+      if (typeof parsed.xpGained === "number") addXP(parsed.xpGained);
+
+      state.history.push({ role: "model", parts: [{ text: raw }], parsed: parsed });
+      saveState();
+      refreshHeader();
+      if (parsed.diceCheck) appendDiceCard(parsed.diceCheck);
+      appendMsg(parsed.story || "", "dm");
+      renderChoices(parsed.choices || []);
+    })
+    .catch(function(err) {
+      document.getElementById("loader").style.display = "none";
+      appendMsg("Error: " + err.message, "system");
+      state.history.pop();
+      state.undoStack.pop();
+    });
+  }
+
+  var tabBtns = document.querySelectorAll(".tab");
+  for (var t = 0; t < tabBtns.length; t++) {
+    (function(btn) {
+      btn.addEventListener("click", function() { showView(btn.getAttribute("data-tab")); });
+    })(tabBtns[t]);
+  }
+
+  document.getElementById("btn-start").addEventListener("click", function() {
+    if (!getVal("twa_key")) { showView("settings"); alert("Paste your free Google Gemini API key first!"); return; }
+    state.history = [];
+    state.undoStack = [];
+    document.getElementById("feed").innerHTML = "";
+    takeTurn("Begin a brand new D&D 5e solo RPG adventure for " + state.name + " (" + state.race + " " + state.heroClass + "). Roll a Wisdom (Perception) check to survey the starting scene and give 4 distinct D&D choices with their ability checks.", "Begin Adventure");
+  });
+
+  document.getElementById("btn-act").addEventListener("click", function() {
+    var inp = document.getElementById("custom-input");
+    var val = inp.value.trim();
+    if (!val) return;
+    inp.value = "";
+    takeTurn(val, val);
+  });
+
+  document.getElementById("btn-d20").addEventListener("click", function() {
+    var r = Math.floor(Math.random() * 20) + 1;
+    state.lastRoll = r;
+    appendMsg("🎲 Pre-rolled d20: " + r + " — Your next choice or attack will use this exact die roll!", "system");
+  });
+
+  document.getElementById("btn-undo").addEventListener("click", function() {
+    if (!state.undoStack.length) { appendMsg("Nothing to undo yet.", "system"); return; }
+    var prev = state.undoStack.pop();
+    prev.undoStack = state.undoStack;
+    state = prev;
+    saveState();
+    refreshHeader();
+    document.getElementById("feed").innerHTML = "";
+    for (var i = 0; i < state.history.length; i++) {
+      var h = state.history[i];
+      if (h.role === "user") appendMsg(h.display, "player");
+      else if (h.parsed) {
+        if (h.parsed.diceCheck) appendDiceCard(h.parsed.diceCheck);
+        appendMsg(h.parsed.story, "dm");
+        renderChoices(h.parsed.choices || []);
+      }
+    }
+    appendMsg("↩️ Rewound 1 turn!", "system");
+  });
+
+  document.getElementById("hero-class").addEventListener("change", function() {
+    document.getElementById("skill-preview").textContent = "Skills: " + (CFG.skills[this.value] || "");
+  });
+
+  document.getElementById("btn-save-hero").addEventListener("click", function() {
+    state.name = document.getElementById("hero-name").value.trim() || "Aric";
+    state.race = document.getElementById("hero-race").value;
+    state.heroClass = document.getElementById("hero-class").value;
+    saveState();
+    refreshHeader();
+    showView("story");
+    appendMsg("Hero saved: " + state.name + " (" + state.race + " " + state.heroClass + ")", "system");
+  });
+
+  document.getElementById("btn-inn").addEventListener("click", function() {
+    if (state.gold < 15) { alert("You need 15 Gold!"); return; }
+    state.gold -= 15;
+    state.hp = state.maxHp;
+    state.mp = state.maxMp;
+    saveState();
+    refreshHeader();
+    showView("story");
+    appendMsg("Long Rest at the Inn (-15g). HP, Mana, and spell slots fully restored!", "system");
+  });
+
+  document.getElementById("btn-town-story").addEventListener("click", function() {
+    showView("story");
+    takeTurn("I enter the town square to visit the tavern, check the bounty board, and make a Wisdom (Insight) check on the crowd.", "Enter Town Square");
+  });
+
+  document.getElementById("shop-select").addEventListener("change", renderShop);
+
+  document.getElementById("btn-save-settings").addEventListener("click", function() {
+    setVal("twa_key", document.getElementById("api-key").value.trim());
+    setVal("twa_model", document.getElementById("model-set").value);
+    setVal("twa_diff", document.getElementById("diff-set").value);
+    setVal("twa_rarity", document.getElementById("rarity-set").value);
+    setVal("twa_drop", document.getElementById("drop-set").value);
+    setVal("twa_rules", document.getElementById("custom-rules").value.trim());
+    showView("story");
+    appendMsg("Settings saved!", "system");
+  });
+
+  document.getElementById("btn-export").addEventListener("click", function() {
+    if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(state));
+    alert("Save code copied to clipboard!");
+  });
+
+  document.getElementById("btn-import").addEventListener("click", function() {
+    var c = prompt("Paste save code:");
+    if (!c) return;
+    try { state = JSON.parse(c); saveState(); location.reload(); } catch (e) { alert("Invalid save code."); }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", function() {
+    if (confirm("Reset entire game?")) { setVal("twa_dnd_save", ""); location.reload(); }
+  });
+
+  var saved = getVal("twa_dnd_save");
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+      if (state.history && state.history.length) {
+        document.getElementById("feed").innerHTML = "";
+        for (var k = 0; k < state.history.length; k++) {
+          var turn = state.history[k];
+          if (turn.role === "user") appendMsg(turn.display, "player");
+          else if (turn.parsed) {
+            if (turn.parsed.diceCheck) appendDiceCard(turn.parsed.diceCheck);
+            appendMsg(turn.parsed.story, "dm");
+            renderChoices(turn.parsed.choices || []);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  document.getElementById("api-key").value = getVal("twa_key");
+  if (getVal("twa_model")) document.getElementById("model-set").value = getVal("twa_model");
+  if (getVal("twa_diff")) document.getElementById("diff-set").value = getVal("twa_diff");
+  if (getVal("twa_rarity")) document.getElementById("rarity-set").value = getVal("twa_rarity");
+  if (getVal("twa_drop")) document.getElementById("drop-set").value = getVal("twa_drop");
+  document.getElementById("custom-rules").value = getVal("twa_rules");
+  document.getElementById("hero-name").value = state.name;
+  document.getElementById("hero-race").value = state.race;
+  document.getElementById("hero-class").value = state.heroClass;
+  document.getElementById("skill-preview").textContent = "Skills: " + (CFG.skills[state.heroClass] || "");
+  refreshHeader();
+})();
+</script>
+</body>
+</html>
