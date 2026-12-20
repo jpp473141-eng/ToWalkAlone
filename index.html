@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ToWalkAlone v29</title>
+<style>
+  :root { --bg: #0f1117; --card: #181c26; --card2: #202634; --border: #2e364a; --accent: #f59e0b; --accent2: #3b82f6; --green: #10b981; --red: #ef4444; --text: #f3f4f6; --muted: #9ca3af; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #131620; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+  .title { font-weight: 800; font-size: 15px; color: var(--accent); }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 700; background: #7f1d1d; color: #fecaca; }
+  .badge.ok { background: #064e3b; color: #a7f3d0; }
+  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); font-size: 12px; text-align: center; }
+  .hud div b { display: block; color: var(--accent); font-size: 13px; }
+  .tabs { display: flex; background: #131620; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { flex: 1; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(245,158,11,0.08); }
+  .panel { display: none; padding: 12px; max-width: 720px; margin: 0 auto; }
+  .panel.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 8px 0; font-size: 14px; color: var(--accent); }
+  .btn { background: var(--accent); color: #111827; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn.blue { background: var(--accent2); color: #fff; }
+  .btn.red { background: var(--red); color: #fff; }
+  .btn.green { background: var(--green); color: #052e16; }
+  .btn:disabled { opacity: 0.5; }
+  .story-log { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.48; background: var(--card); border: 1px solid var(--border); }
+  .msg.user { background: #1e293b; border-color: #334155; color: #e2e8f0; align-self: flex-end; max-width: 88%; }
+  .msg.sys { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.35); color: #fde68a; font-size: 12px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; text-align: left; }
+  .chip.dual { border-color: var(--accent); color: #fde68a; }
+  .action-bar { display: flex; gap: 6px; }
+  input[type="text"], input[type="password"], select, textarea { width: 100%; background: #0b0d13; border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-bottom: 8px; }
+  .doll-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .slot-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px; }
+  .slot-title { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+  .stat-tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 5px; margin-top: 3px; margin-right: 4px; font-weight: 700; }
+  .stat-dmg { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+  .stat-ac { background: rgba(59,130,246,0.18); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+  .stat-bonus { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.32); }
+  .item-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .item-row:last-child { border-bottom: none; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .stat-cell { background: var(--card2); padding: 8px; border-radius: 8px; text-align: center; border: 1px solid var(--border); }
+  .row-flex { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">ToWalkAlone v29</div>
+  <div class="row-flex">
+    <button class="btn sec" id="btn-new-story" style="padding:4px 8px;font-size:11px;">New Story</button>
+    <span class="badge" id="js-badge">JS: Off</span>
+  </div>
+</div>
+
+<div class="hud">
+  <div><span id="hud-name">Hero</span><b id="hud-class">Ranger</b></div>
+  <div>HP<b id="hud-hp">24/24</b></div>
+  <div>Total AC<b id="hud-ac">12</b></div>
+  <div>Gold<b id="hud-gold">80g</b></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="story">Story</button>
+  <button class="tab" data-tab="hero">Hero</button>
+  <button class="tab" data-tab="gear">Gear (12)</button>
+  <button class="tab" data-tab="bag">Bag</button>
+  <button class="tab" data-tab="town">Town</button>
+  <button class="tab" data-tab="settings">Settings</button>
+</div>
+
+<div class="panel active" id="tab-story">
+  <div class="story-log" id="story-log"></div>
+  <div class="choices" id="choice-chips"></div>
+  <div class="action-bar">
+    <button class="btn sec" id="btn-last" title="Insert previous typed action">Last</button>
+    <button class="btn sec" id="btn-undo" title="Undo last turn">Undo</button>
+    <input type="text" id="action-input" placeholder="Describe your action..." style="margin-bottom:0;">
+    <button class="btn" id="btn-act">Act</button>
+  </div>
+</div>
+
+<div class="panel" id="tab-hero">
+  <div class="card">
+    <h3>Character Identity</h3>
+    <label>Character Name</label>
+    <div class="row-flex" style="margin-bottom:8px;">
+      <input type="text" id="hero-name-input" placeholder="Enter character name" style="flex:1;margin-bottom:0;">
+      <button class="btn" id="btn-apply-name">Apply Name</button>
+    </div>
+    <label>Race (14 D&amp;D Races)</label>
+    <select id="race-select"></select>
+    <div id="race-bonus-text" style="font-size:12px;color:#6ee7b7;margin-bottom:8px;"></div>
+    <label>Class (13 D&amp;D Classes)</label>
+    <select id="class-select"></select>
+    <div id="class-perk-text" style="font-size:12px;color:#fde68a;"></div>
+  </div>
+  <div class="card">
+    <h3>Ability Scores (Unspent Points: <span id="stat-pts">3</span>)</h3>
+    <div class="stat-grid" id="stat-grid"></div>
+  </div>
+</div>
+
+<div class="panel" id="tab-gear">
+  <div class="card">
+    <h3>12-Slot Body Equipment Doll</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+      Total Armor Class: <b id="doll-ac" style="color:#93c5fd;">12</b> |
+      Main Hand: <b id="doll-mh" style="color:#fca5a5;">Unarmed (1d4)</b> |
+      Off-Hand: <b id="doll-oh" style="color:#fca5a5;">Empty</b>
+    </div>
+    <div class="doll-grid" id="doll-grid"></div>
+  </div>
+</div>
+
+<div class="panel" id="tab-bag">
+  <div class="card">
+    <h3>Satchel, Weapons &amp; Relics (Auto-Saved to DM Memory)</h3>
+    <div id="bag-list"></div>
+  </div>
+</div>
+
+<div class="panel" id="tab-town">
+  <div class="card">
+    <h3>Town Armory, Curios &amp; Inn</h3>
+    <div class="row-flex" style="margin-bottom:8px;">
+      <button class="btn green" id="btn-inn">Rest at Silver Flagon Inn (10g - Full HP + Save)</button>
+    </div>
+    <div id="shop-list"></div>
+  </div>
+  <div class="card">
+    <h3>Merchant Buyback (Sell Unequipped Loot)</h3>
+    <div id="sell-list"></div>
+  </div>
+</div>
+
+<div class="panel" id="tab-settings">
+  <div class="card">
+    <h3>AI Dungeon Master Configuration</h3>
+    <label>Gemini API Key</label>
+    <input type="password" id="set-api-key" placeholder="AIzaSy...">
+    <label>Active Gemini Model</label>
+    <select id="set-model">
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Recommended Fast)</option>
+      <option value="gemini-3.8-flash">Gemini 3.8 Flash (Rich Storytelling)</option>
+      <option value="gemini-3.6-flash">Gemini 3.6 Flash (Balanced)</option>
+      <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+    </select>
+    <label>Custom Model ID Override (Optional)</label>
+    <input type="text" id="set-custom-model" placeholder="Leave blank to use dropdown above">
+    <label>Custom World Specifics / Setting Tone</label>
+    <textarea id="set-world" rows="3" placeholder="Describe your custom world lore, factions, magic rules, or dark fantasy tone..."></textarea>
+  </div>
+  <div class="card">
+    <h3>Dice &amp; Loot Controls</h3>
+    <label style="display:flex;align-items:center;gap:8px;color:var(--text);cursor:pointer;margin-bottom:10px;">
+      <input type="checkbox" id="set-nat20" style="width:auto;margin:0;">
+      <span>Guaranteed Natural 20 on All Attack &amp; Skill Rolls</span>
+    </label>
+    <label>Rarity Chance / Loot Luck: <span id="lbl-luck">3</span>/5</label>
+    <input type="range" id="set-luck" min="1" max="5" value="3" style="width:100%;margin-bottom:10px;">
+    <label>Item Drop Rate: <span id="lbl-drop">3</span>/5</label>
+    <input type="range" id="set-drop" min="1" max="5" value="3" style="width:100%;margin-bottom:10px;">
+    <button class="btn" id="btn-save-settings" style="width:100%;">Save Settings &amp; Progress Now</button>
+  </div>
+  <div class="card">
+    <h3>Save Backup Code</h3>
+    <div class="row-flex" style="margin-bottom:8px;">
+      <button class="btn blue" id="btn-export">Copy Backup Code</button>
+      <button class="btn sec" id="btn-import">Load Backup Code</button>
+    </div>
+    <textarea id="backup-box" rows="2" placeholder="Backup code appears here or paste code to restore..."></textarea>
+  </div>
+</div>
+
+<script type="text/plain" id="game-data">%7B%22classes%22%3A%20%5B%7B%22name%22%3A%20%22Ranger%22%2C%20%22hp%22%3A%2024%2C%20%22ac%22%3A%2012%2C%20%22perk%22%3A%20%22Favored%20Enemy%20%26%20Twin%20Bow/Blade%20Mastery%20%28%2B2%20Ambush/Survival%29%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Assassin%20%28Rogue%29%22%2C%20%22hp%22%3A%2020%2C%20%22ac%22%3A%2012%2C%20%22perk%22%3A%20%22Sneak%20Attack%20%2B2d6%20%26%20Lethal%20Crit%20on%20Surprised%20Foes%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Fighter%20%28Weapon%20Master%29%22%2C%20%22hp%22%3A%2028%2C%20%22ac%22%3A%2013%2C%20%22perk%22%3A%20%22Action%20Surge%20%26%20Superior%20Combat%20Maneuvers%20%28%2B2%20Attack%29%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Barbarian%20%28Berserker%29%22%2C%20%22hp%22%3A%2032%2C%20%22ac%22%3A%2012%2C%20%22perk%22%3A%20%22Primal%20Rage%20%28Half%20Physical%20Damage%20%26%20%2B3%20Melee%20Damage%29%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Paladin%22%2C%20%22hp%22%3A%2028%2C%20%22ac%22%3A%2014%2C%20%22perk%22%3A%20%22Divine%20Smite%20%28%2B2d8%20Radiant%29%20%26%20Lay%20on%20Hands%20Healing%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Wizard%22%2C%20%22hp%22%3A%2018%2C%20%22ac%22%3A%2010%2C%20%22perk%22%3A%20%22Arcane%20Spellbook%20%26%20Fireball%20/%20Shield%20Mastery%20%28%2B3%20INT%29%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Sorcerer%22%2C%20%22hp%22%3A%2018%2C%20%22ac%22%3A%2010%2C%20%22perk%22%3A%20%22Metamagic%20Twin/Quickened%20Spells%20%28%2B3%20CHA%20Spell%20Power%29%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Warlock%22%2C%20%22hp%22%3A%2020%2C%20%22ac%22%3A%2011%2C%20%22perk%22%3A%20%22Eldritch%20Blast%20%281d10%2B3%20Force%29%20%26%20Dark%20Patron%20Pact%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Cleric%22%2C%20%22hp%22%3A%2024%2C%20%22ac%22%3A%2013%2C%20%22perk%22%3A%20%22Turn%20Undead%20%26%20Radiance%20Healing%20%28%2B3%20WIS%29%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Druid%22%2C%20%22hp%22%3A%2022%2C%20%22ac%22%3A%2012%2C%20%22perk%22%3A%20%22Wild%20Shape%20Beast%20Form%20%26%20Nature%20Wrath%20%28%2B3%20WIS%29%22%2C%20%22dual%22%3A%20false%7D%2C%20%7B%22name%22%3A%20%22Bard%20%28College%20of%20Swords%29%22%2C%20%22hp%22%3A%2022%2C%20%22ac%22%3A%2012%2C%20%22perk%22%3A%20%22Blade%20Flourish%20%26%20Bardic%20Inspiration%20%28%2B3%20CHA%29%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Monk%20%28Way%20of%20Shadow%29%22%2C%20%22hp%22%3A%2022%2C%20%22ac%22%3A%2013%2C%20%22perk%22%3A%20%22Flurry%20of%20Blows%20%26%20Shadow%20Step%20%28%2B3%20DEX/WIS%29%22%2C%20%22dual%22%3A%20true%7D%2C%20%7B%22name%22%3A%20%22Artificer%22%2C%20%22hp%22%3A%2022%2C%20%22ac%22%3A%2013%2C%20%22perk%22%3A%20%22Infused%20Gadgets%20%26%20Arcane%20Turret%20%28%2B3%20INT%29%22%2C%20%22dual%22%3A%20false%7D%5D%2C%20%22races%22%3A%20%5B%7B%22name%22%3A%20%22Human%22%2C%20%22bonus%22%3A%20%22%2B1%20All%20Stats%20%5Cu2022%20Versatile%20Heroic%20Resolve%22%7D%2C%20%7B%22name%22%3A%20%22High%20Elf%22%2C%20%22bonus%22%3A%20%22%2B2%20DEX%2C%20%2B1%20INT%20%5Cu2022%20Fey%20Ancestry%20%26%20Arcane%20Cantrip%22%7D%2C%20%7B%22name%22%3A%20%22Wood%20Elf%22%2C%20%22bonus%22%3A%20%22%2B2%20DEX%2C%20%2B1%20WIS%20%5Cu2022%20Fleet%20of%20Foot%20%26%20Mask%20of%20the%20Wild%22%7D%2C%20%7B%22name%22%3A%20%22Drow%20%28Dark%20Elf%29%22%2C%20%22bonus%22%3A%20%22%2B2%20DEX%2C%20%2B1%20CHA%20%5Cu2022%20Superior%20Darkvision%20%26%20Shadow%20Magic%22%7D%2C%20%7B%22name%22%3A%20%22Mountain%20Dwarf%22%2C%20%22bonus%22%3A%20%22%2B2%20CON%2C%20%2B2%20STR%20%5Cu2022%20Dwarven%20Resilience%20%26%20Stonecunning%22%7D%2C%20%7B%22name%22%3A%20%22Lightfoot%20Halfling%22%2C%20%22bonus%22%3A%20%22%2B2%20DEX%2C%20%2B1%20CHA%20%5Cu2022%20Lucky%20%28Reroll%201s%29%20%26%20Naturally%20Stealthy%22%7D%2C%20%7B%22name%22%3A%20%22Dragonborn%22%2C%20%22bonus%22%3A%20%22%2B2%20STR%2C%20%2B1%20CHA%20%5Cu2022%20Draconic%20Breath%20Weapon%20%26%20Elemental%20Resistance%22%7D%2C%20%7B%22name%22%3A%20%22Tiefling%22%2C%20%22bonus%22%3A%20%22%2B2%20CHA%2C%20%2B1%20INT%20%5Cu2022%20Hellish%20Resistance%20%28Fire%29%20%26%20Infernal%20Legacy%22%7D%2C%20%7B%22name%22%3A%20%22Half-Orc%22%2C%20%22bonus%22%3A%20%22%2B2%20STR%2C%20%2B1%20CON%20%5Cu2022%20Relentless%20Endurance%20%26%20Savage%20Attacks%22%7D%2C%20%7B%22name%22%3A%20%22Forest%20Gnome%22%2C%20%22bonus%22%3A%20%22%2B2%20INT%2C%20%2B1%20DEX%20%5Cu2022%20Gnome%20Cunning%20%26%20Speak%20with%20Beasts%22%7D%2C%20%7B%22name%22%3A%20%22Half-Elf%22%2C%20%22bonus%22%3A%20%22%2B2%20CHA%2C%20%2B1%20DEX%2C%20%2B1%20WIS%20%5Cu2022%20Skill%20Versatility%20%26%20Fey%20Ancestry%22%7D%2C%20%7B%22name%22%3A%20%22Aasimar%22%2C%20%22bonus%22%3A%20%22%2B2%20CHA%2C%20%2B1%20WIS%20%5Cu2022%20Celestial%20Resistance%20%26%20Healing%20Hands%22%7D%2C%20%7B%22name%22%3A%20%22Goliath%22%2C%20%22bonus%22%3A%20%22%2B2%20STR%2C%20%2B1%20CON%20%5Cu2022%20Stones%20Endurance%20%26%20Mountain%20Born%22%7D%2C%20%7B%22name%22%3A%20%22Tabaxi%22%2C%20%22bonus%22%3A%20%22%2B2%20DEX%2C%20%2B1%20CHA%20%5Cu2022%20Feline%20Agility%20%26%20Cat%20Claws%22%7D%5D%2C%20%22slots%22%3A%20%5B%7B%22id%22%3A%20%22head%22%2C%20%22label%22%3A%20%22Head%20/%20Helm%22%7D%2C%20%7B%22id%22%3A%20%22mask%22%2C%20%22label%22%3A%20%22Face%20/%20Mask%22%7D%2C%20%7B%22id%22%3A%20%22pauldrons%22%2C%20%22label%22%3A%20%22Pauldrons%22%7D%2C%20%7B%22id%22%3A%20%22chest%22%2C%20%22label%22%3A%20%22Chest%20Armor%22%7D%2C%20%7B%22id%22%3A%20%22vambraces%22%2C%20%22label%22%3A%20%22Vambraces%22%7D%2C%20%7B%22id%22%3A%20%22feet%22%2C%20%22label%22%3A%20%22Feet%20/%20Boots%22%7D%2C%20%7B%22id%22%3A%20%22mainHand%22%2C%20%22label%22%3A%20%22Main%20Hand%22%7D%2C%20%7B%22id%22%3A%20%22offHand%22%2C%20%22label%22%3A%20%22Off-Hand%22%7D%2C%20%7B%22id%22%3A%20%22ringL1%22%2C%20%22label%22%3A%20%22Left%20Ring%201%22%7D%2C%20%7B%22id%22%3A%20%22ringL2%22%2C%20%22label%22%3A%20%22Left%20Ring%202%22%7D%2C%20%7B%22id%22%3A%20%22ringR1%22%2C%20%22label%22%3A%20%22Right%20Ring%201%22%7D%2C%20%7B%22id%22%3A%20%22ringR2%22%2C%20%22label%22%3A%20%22Right%20Ring%202%22%7D%5D%2C%20%22openings%22%3A%20%5B%7B%22title%22%3A%20%22Storm-Tossed%20Smuggler%20Airship%22%2C%20%22text%22%3A%20%22Lightning%20splits%20the%20clouds%20above%20the%20Shattered%20Sea%20as%20the%20smuggler%20airship%20Skybreaker%20lurches%20violently.%20Cargo%20crates%20slide%20across%20the%20rain-slicked%20deck%20while%20winged%20sky-raiders%20hook%20onto%20the%20railing.%22%7D%2C%20%7B%22title%22%3A%20%22The%20Dying%20Courier%20of%20Cinderport%22%2C%20%22text%22%3A%20%22Lanterns%20flicker%20through%20thick%20harbor%20fog%20in%20Cinderport%20as%20a%20bloodied%20royal%20courier%20collapses%20at%20your%20boots%2C%20pressing%20a%20warm%2C%20rune-sealed%20obsidian%20cylinder%20into%20your%20palm%20before%20whispering%20a%20warning.%22%7D%2C%20%7B%22title%22%3A%20%22The%20Whispering%20Mire%20Sinkhole%22%2C%20%22text%22%3A%20%22The%20ground%20beneath%20the%20ancient%20bog%20road%20gives%20way%2C%20dropping%20you%20into%20a%20sunken%20marble%20sanctum%20lit%20by%20bioluminescent%20moss%20and%20a%20humming%20astral%20monolith.%22%7D%2C%20%7B%22title%22%3A%20%22Underground%20Goblin%20Relic%20Auction%22%2C%20%22text%22%3A%20%22Beneath%20the%20neon-lit%20fungi%20of%20the%20Deep%20Bazaar%2C%20a%20masked%20goblin%20auctioneer%20unveils%20a%20chained%20celestial%20relic%20just%20as%20rival%20syndicate%20assassins%20draw%20steel.%22%7D%2C%20%7B%22title%22%3A%20%22Magma-Chasm%20Rope%20Bridge%20Ambush%22%2C%20%22text%22%3A%20%22Heat%20rises%20from%20the%20molten%20river%20below%20Mount%20Ashfall%20as%20obsidian-armored%20cultists%20sever%20the%20far%20ropes%20of%20the%20suspension%20bridge%20ahead%20of%20you.%22%7D%2C%20%7B%22title%22%3A%20%22Frostwatch%20Outpost%20Siege%22%2C%20%22text%22%3A%20%22Howling%20blizzard%20winds%20slam%20against%20the%20timber%20palisade%20of%20Frostwatch%20Outpost%20as%20war%20horns%20echo%20from%20the%20glacier%20ridge%20and%20ice-wights%20breach%20the%20gate.%22%7D%2C%20%7B%22title%22%3A%20%22Elven%20Star-Observatory%20Vault%22%2C%20%22text%22%3A%20%22Silver%20astrolabes%20spin%20wildly%20inside%20the%20ruined%20Star-Observatory%20of%20Silvanus%20as%20an%20eclipsed%20portal%20tears%20open%20in%20the%20center%20of%20the%20chamber.%22%7D%2C%20%7B%22title%22%3A%20%22Burned%20Royal%20Caravan%22%2C%20%22text%22%3A%20%22Smoke%20curls%20from%20overturned%20gilded%20wagons%20along%20the%20King%27s%20Highroad%2C%20where%20strange%20crystalline%20tracks%20lead%20away%20from%20an%20unlocked%20iron%20strongbox.%22%7D%5D%2C%20%22shopItems%22%3A%20%5B%7B%22id%22%3A%20%22w_iron_blade%22%2C%20%22name%22%3A%20%22Traveler%20Iron%20Longsword%22%2C%20%22type%22%3A%20%22weapon%22%2C%20%22slot%22%3A%20%22mainHand%22%2C%20%22rarity%22%3A%20%22Common%22%2C%20%22dmg%22%3A%20%221d8%2B1%20Slashing%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B1%20Attack%20Rolls%20%5Cu2022%20Balanced%20Steel%22%2C%20%22price%22%3A%2025%7D%2C%20%7B%22id%22%3A%20%22w_twin_dagger%22%2C%20%22name%22%3A%20%22Viper%20Fang%20Off-Hand%20Dagger%22%2C%20%22type%22%3A%20%22weapon%22%2C%20%22slot%22%3A%20%22offHand%22%2C%20%22rarity%22%3A%20%22Uncommon%22%2C%20%22dmg%22%3A%20%221d6%2B2%20Piercing%20%2B%201d4%20Poison%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B2%20Dual-Wield%20Off-Hand%20%5Cu2022%20Venom%20Edge%22%2C%20%22price%22%3A%2055%7D%2C%20%7B%22id%22%3A%20%22w_shadow_bow%22%2C%20%22name%22%3A%20%22Nightstalker%20Recurve%20Bow%22%2C%20%22type%22%3A%20%22weapon%22%2C%20%22slot%22%3A%20%22mainHand%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%221d8%2B3%20Piercing%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B3%20Ranged%20Attack%20%5Cu2022%20Silent%20Draw%20%28%2B2%20Stealth%29%22%2C%20%22price%22%3A%20110%7D%2C%20%7B%22id%22%3A%20%22w_sunblade%22%2C%20%22name%22%3A%20%22Dawnfire%20Radiant%20Greatsword%22%2C%20%22type%22%3A%20%22weapon%22%2C%20%22slot%22%3A%20%22mainHand%22%2C%20%22rarity%22%3A%20%22Legendary%22%2C%20%22dmg%22%3A%20%222d6%2B4%20Radiant%20Slashing%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B4%20Attack%20%5Cu2022%20Ignites%20Undead%20%26%20Sheds%20Sunlight%22%2C%20%22price%22%3A%20260%7D%2C%20%7B%22id%22%3A%20%22w_void_stiletto%22%2C%20%22name%22%3A%20%22Voidglass%20Assassin%20Stiletto%22%2C%20%22type%22%3A%20%22weapon%22%2C%20%22slot%22%3A%20%22offHand%22%2C%20%22rarity%22%3A%20%22Epic%22%2C%20%22dmg%22%3A%20%221d6%2B4%20Force%20Piercing%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B3%20Crit%20Range%20%2819-20%29%20%5Cu2022%20Bypasses%20Armor%22%2C%20%22price%22%3A%20180%7D%2C%20%7B%22id%22%3A%20%22a_kite_shield%22%2C%20%22name%22%3A%20%22Steel%20Knight%20Kite%20Shield%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22offHand%22%2C%20%22rarity%22%3A%20%22Uncommon%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%202%2C%20%22bonus%22%3A%20%22%2B2%20AC%20%5Cu2022%20%2B1%20Save%20vs%20Arrows%20%26%20Fire%22%2C%20%22price%22%3A%2045%7D%2C%20%7B%22id%22%3A%20%22a_steel_helm%22%2C%20%22name%22%3A%20%22Crested%20Steel%20Visor%20Helm%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22head%22%2C%20%22rarity%22%3A%20%22Uncommon%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%202%2C%20%22bonus%22%3A%20%22%2B2%20AC%20%5Cu2022%20Immune%20to%20Blinding%20Glare%22%2C%20%22price%22%3A%2050%7D%2C%20%7B%22id%22%3A%20%22a_oni_mask%22%2C%20%22name%22%3A%20%22Crimson%20Oni%20War%20Mask%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22mask%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%201%2C%20%22bonus%22%3A%20%22%2B1%20AC%20%5Cu2022%20%2B2%20Intimidation%20%26%20Fear%20Aura%22%2C%20%22price%22%3A%2085%7D%2C%20%7B%22id%22%3A%20%22a_void_mask%22%2C%20%22name%22%3A%20%22Mask%20of%20the%20Voidwalker%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22mask%22%2C%20%22rarity%22%3A%20%22Epic%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%202%2C%20%22bonus%22%3A%20%22%2B2%20AC%20%5Cu2022%20Truesight%2030ft%20%26%20%2B3%20Stealth%22%2C%20%22price%22%3A%20165%7D%2C%20%7B%22id%22%3A%20%22a_dragon_pauldrons%22%2C%20%22name%22%3A%20%22Dragonscale%20Pauldrons%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22pauldrons%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%202%2C%20%22bonus%22%3A%20%22%2B2%20AC%20%5Cu2022%20Fire%20Resistance%20%26%20%2B1%20STR%22%2C%20%22price%22%3A%2095%7D%2C%20%7B%22id%22%3A%20%22a_titan_pauldrons%22%2C%20%22name%22%3A%20%22Pauldrons%20of%20the%20Storm%20Titan%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22pauldrons%22%2C%20%22rarity%22%3A%20%22Legendary%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%203%2C%20%22bonus%22%3A%20%22%2B3%20AC%20%5Cu2022%20%2B2%20STR%20%26%20Lightning%20Immunity%22%2C%20%22price%22%3A%20230%7D%2C%20%7B%22id%22%3A%20%22a_chain_chest%22%2C%20%22name%22%3A%20%22Mithral%20Chain%20Hauberk%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22chest%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%204%2C%20%22bonus%22%3A%20%22%2B4%20AC%20%5Cu2022%20No%20Stealth%20Penalty%20%26%20%2B1%20DEX%22%2C%20%22price%22%3A%20120%7D%2C%20%7B%22id%22%3A%20%22a_aegis_chest%22%2C%20%22name%22%3A%20%22Aegis%20Dragonplate%20Cuirass%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22chest%22%2C%20%22rarity%22%3A%20%22Legendary%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%206%2C%20%22bonus%22%3A%20%22%2B6%20AC%20%5Cu2022%20%2B2%20CON%20%26%20Crits%20Become%20Normal%20Hits%22%2C%20%22price%22%3A%20300%7D%2C%20%7B%22id%22%3A%20%22a_dex_vambraces%22%2C%20%22name%22%3A%20%22Vambraces%20of%20Quickstrike%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22vambraces%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%201%2C%20%22bonus%22%3A%20%22%2B1%20AC%20%5Cu2022%20%2B2%20DEX%20%26%20%2B2%20Weapon%20Damage%22%2C%20%22price%22%3A%2090%7D%2C%20%7B%22id%22%3A%20%22a_shadow_boots%22%2C%20%22name%22%3A%20%22Boots%20of%20Elvenkind%22%2C%20%22type%22%3A%20%22armor%22%2C%20%22slot%22%3A%20%22feet%22%2C%20%22rarity%22%3A%20%22Uncommon%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%201%2C%20%22bonus%22%3A%20%22%2B1%20AC%20%5Cu2022%20Silent%20Steps%20%28%2B3%20Stealth%29%20%26%20%2B10ft%20Speed%22%2C%20%22price%22%3A%2065%7D%2C%20%7B%22id%22%3A%20%22r_prot_ring%22%2C%20%22name%22%3A%20%22Ring%20of%20Iron%20Protection%22%2C%20%22type%22%3A%20%22ring%22%2C%20%22slot%22%3A%20%22ringL1%22%2C%20%22rarity%22%3A%20%22Uncommon%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%201%2C%20%22bonus%22%3A%20%22%2B1%20AC%20%5Cu2022%20%2B1%20All%20Saving%20Throws%22%2C%20%22price%22%3A%2060%7D%2C%20%7B%22id%22%3A%20%22r_might_ring%22%2C%20%22name%22%3A%20%22Signet%20Ring%20of%20Giant%20Might%22%2C%20%22type%22%3A%20%22ring%22%2C%20%22slot%22%3A%20%22ringR1%22%2C%20%22rarity%22%3A%20%22Rare%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22%2B2%20STR%20%26%20%2B3%20Melee%20Damage%22%2C%20%22price%22%3A%20115%7D%2C%20%7B%22id%22%3A%20%22r_arcane_ring%22%2C%20%22name%22%3A%20%22Band%20of%20the%20Archmage%22%2C%20%22type%22%3A%20%22ring%22%2C%20%22slot%22%3A%20%22ringL2%22%2C%20%22rarity%22%3A%20%22Epic%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%201%2C%20%22bonus%22%3A%20%22%2B1%20AC%20%5Cu2022%20%2B2%20INT/WIS/CHA%20%26%20Spell%20Penetration%22%2C%20%22price%22%3A%20150%7D%2C%20%7B%22id%22%3A%20%22r_wish_ring%22%2C%20%22name%22%3A%20%22Ring%20of%20Celestial%20Fortune%22%2C%20%22type%22%3A%20%22ring%22%2C%20%22slot%22%3A%20%22ringR2%22%2C%20%22rarity%22%3A%20%22Legendary%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%202%2C%20%22bonus%22%3A%20%22%2B2%20AC%20%5Cu2022%20%2B2%20All%20Stats%20%26%20Reroll%20Failed%20Saves%22%2C%20%22price%22%3A%20275%7D%2C%20%7B%22id%22%3A%20%22p_heal%22%2C%20%22name%22%3A%20%22Greater%20Healing%20Draught%22%2C%20%22type%22%3A%20%22consumable%22%2C%20%22slot%22%3A%20%22none%22%2C%20%22rarity%22%3A%20%22Common%22%2C%20%22dmg%22%3A%20%220%22%2C%20%22ac%22%3A%200%2C%20%22bonus%22%3A%20%22Restores%2015%20HP%20Immediately%22%2C%20%22price%22%3A%2020%7D%5D%7D</script>
+<script>
+(function() {
+  var badge = document.getElementById("js-badge");
+  if (badge) {
+    badge.textContent = "JS: Ready";
+    badge.className = "badge ok";
+  }
+
+  window.onerror = function(msg, url, line) {
+    if (badge) {
+      badge.textContent = "Err L" + line + ": " + msg;
+      badge.className = "badge";
+    }
+  };
+
+  var rawData = document.getElementById("game-data").textContent;
+  var DATA = JSON.parse(decodeURIComponent(rawData));
+  var SAVE_KEY = "towalkalone_v29_save";
+
+  var state = {
+    name: "Arin",
+    race: "Human",
+    cls: "Ranger",
+    level: 1,
+    hp: 24,
+    maxHp: 24,
+    baseAc: 12,
+    gold: 80,
+    statPts: 3,
+    stats: { STR: 12, DEX: 14, CON: 12, INT: 11, WIS: 13, CHA: 10 },
+    equipped: {
+      head: null, mask: null, pauldrons: null, chest: null,
+      vambraces: null, feet: null, mainHand: null, offHand: null,
+      ringL1: null, ringL2: null, ringR1: null, ringR2: null
+    },
+    bag: [
+      { id: "start_blade", name: "Traveler Iron Longsword", type: "weapon", slot: "mainHand", rarity: "Common", dmg: "1d8+1 Slashing", ac: 0, bonus: "+1 Attack Rolls • Balanced Steel", price: 25 },
+      { id: "start_dagger", name: "Viper Fang Off-Hand Dagger", type: "weapon", slot: "offHand", rarity: "Uncommon", dmg: "1d6+2 Piercing + 1d4 Poison", ac: 0, bonus: "+2 Dual-Wield Off-Hand • Venom Edge", price: 55 },
+      { id: "start_pot", name: "Greater Healing Draught", type: "consumable", slot: "none", rarity: "Common", dmg: "0", ac: 0, bonus: "Restores 15 HP Immediately", price: 20 }
+    ],
+    log: [],
+    choices: ["Survey the area carefully", "Draw weapons and prepare for ambush", "Search nearby containers for loot"],
+    lastAction: "",
+    undoSnapshot: null,
+    settings: {
+      apiKey: "",
+      model: "gemini-3.5-flash-lite",
+      customModel: "",
+      world: "",
+      nat20: false,
+      luck: 3,
+      dropRate: 3
+    }
+  };
+
+  function saveState() {
+    try {
+      if (state.log.length > 30) {
+        state.log = state.log.slice(state.log.length - 30);
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.name) {
+          state = Object.assign(state, parsed);
+          state.settings = Object.assign(state.settings, parsed.settings || {});
+          state.equipped = Object.assign(state.equipped, parsed.equipped || {});
+        }
+      }
+    } catch (e) {}
+  }
+
+  function calcTotalAC() {
+    var total = state.baseAc + Math.floor((state.stats.DEX - 10) / 2);
+    var keys = Object.keys(state.equipped);
+    for (var i = 0; i < keys.length; i++) {
+      var it = state.equipped[keys[i]];
+      if (it && it.ac) {
+        total += Number(it.ac);
+      }
+    }
+    return total;
+  }
+
+  function addLog(role, text) {
+    state.log.push({ role: role, text: text });
+    renderStory();
+    saveState();
+  }
+
+  function startNewRandomStory(announce) {
+    var idx = Math.floor(Math.random() * DATA.openings.length);
+    var op = DATA.openings[idx];
+    state.log = [];
+    state.hp = state.maxHp;
+    state.choices = [
+      "Investigate the immediate threat",
+      "Use class skill to gain the upper hand",
+      "Search the surroundings for hidden gear"
+    ];
+    addLog("sys", "New Randomized Adventure: " + op.title);
+    addLog("dm", op.text);
+    if (announce) {
+      saveState();
+    }
+  }
+
+  function renderHUD() {
+    document.getElementById("hud-name").textContent = state.name + " (Lv." + state.level + ")";
+    document.getElementById("hud-class").textContent = state.race + " " + state.cls;
+    document.getElementById("hud-hp").textContent = state.hp + "/" + state.maxHp;
+    document.getElementById("hud-ac").textContent = calcTotalAC();
+    document.getElementById("hud-gold").textContent = state.gold + "g";
+  }
+
+  function renderStory() {
+    var box = document.getElementById("story-log");
+    box.innerHTML = "";
+    for (var i = 0; i < state.log.length; i++) {
+      var m = state.log[i];
+      var div = document.createElement("div");
+      div.className = "msg " + (m.role === "user" ? "user" : (m.role === "sys" ? "sys" : ""));
+      div.textContent = m.text;
+      box.appendChild(div);
+    }
+    box.scrollTop = box.scrollHeight;
+
+    var chips = document.getElementById("choice-chips");
+    chips.innerHTML = "";
+    if (state.equipped.mainHand && state.equipped.offHand && state.equipped.offHand.type === "weapon") {
+      var dw = document.createElement("button");
+      dw.className = "chip dual";
+      dw.textContent = "Dual-Wield Strike (" + state.equipped.mainHand.name + " + " + state.equipped.offHand.name + ")";
+      dw.addEventListener("click", function() {
+        submitAction("I unleash a Dual-Wield Strike combining my " + state.equipped.mainHand.name + " (" + state.equipped.mainHand.dmg + ") and " + state.equipped.offHand.name + " (" + state.equipped.offHand.dmg + ")!");
+      });
+      chips.appendChild(dw);
+    }
+    for (var j = 0; j < state.choices.length; j++) {
+      (function(chText) {
+        var b = document.createElement("button");
+        b.className = "chip";
+        b.textContent = chText;
+        b.addEventListener("click", function() {
+          submitAction(chText);
+        });
+        chips.appendChild(b);
+      })(state.choices[j]);
+    }
+  }
+
+  function renderHero() {
+    document.getElementById("hero-name-input").value = state.name;
+    var rSel = document.getElementById("race-select");
+    rSel.innerHTML = "";
+    for (var i = 0; i < DATA.races.length; i++) {
+      var r = DATA.races[i];
+      var opt = document.createElement("option");
+      opt.value = r.name;
+      opt.textContent = r.name;
+      if (r.name === state.race) opt.selected = true;
+      rSel.appendChild(opt);
+      if (r.name === state.race) {
+        document.getElementById("race-bonus-text").textContent = "Racial Trait: " + r.bonus;
+      }
+    }
+
+    var cSel = document.getElementById("class-select");
+    cSel.innerHTML = "";
+    for (var j = 0; j < DATA.classes.length; j++) {
+      var c = DATA.classes[j];
+      var opt2 = document.createElement("option");
+      opt2.value = c.name;
+      opt2.textContent = c.name;
+      if (c.name === state.cls) opt2.selected = true;
+      cSel.appendChild(opt2);
+      if (c.name === state.cls) {
+        document.getElementById("class-perk-text").textContent = "Class Feature: " + c.perk;
+      }
+    }
+
+    document.getElementById("stat-pts").textContent = state.statPts;
+    var sGrid = document.getElementById("stat-grid");
+    sGrid.innerHTML = "";
+    var statNames = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+    for (var k = 0; k < statNames.length; k++) {
+      (function(st) {
+        var val = state.stats[st];
+        var mod = Math.floor((val - 10) / 2);
+        var modStr = (mod >= 0 ? "+" : "") + mod;
+        var cell = document.createElement("div");
+        cell.className = "stat-cell";
+        var lbl = document.createElement("div");
+        lbl.innerHTML = "<b>" + st + "</b>: " + val + " (" + modStr + ")";
+        cell.appendChild(lbl);
+        if (state.statPts > 0) {
+          var plus = document.createElement("button");
+          plus.className = "btn";
+          plus.style.marginTop = "4px";
+          plus.style.padding = "3px 8px";
+          plus.textContent = "+1";
+          plus.addEventListener("click", function() {
+            if (state.statPts > 0) {
+              state.stats[st] += 1;
+              state.statPts -= 1;
+              if (st === "CON") { state.maxHp += 2; state.hp += 2; }
+              renderAll();
+              saveState();
+            }
+          });
+          cell.appendChild(plus);
+        }
+        sGrid.appendChild(cell);
+      })(statNames[k]);
+    }
+  }
+
+  function makeStatBadges(item) {
+    var wrap = document.createElement("div");
+    if (item.dmg && item.dmg !== "0") {
+      var d = document.createElement("span");
+      d.className = "stat-tag stat-dmg";
+      d.textContent = "DMG: " + item.dmg;
+      wrap.appendChild(d);
+    }
+    if (item.ac && Number(item.ac) > 0) {
+      var a = document.createElement("span");
+      a.className = "stat-tag stat-ac";
+      a.textContent = "+" + item.ac + " AC";
+      wrap.appendChild(a);
+    }
+    if (item.bonus) {
+      var b = document.createElement("span");
+      b.className = "stat-tag stat-bonus";
+      b.textContent = item.bonus;
+      wrap.appendChild(b);
+    }
+    return wrap;
+  }
+
+  function renderGear() {
+    document.getElementById("doll-ac").textContent = calcTotalAC();
+    document.getElementById("doll-mh").textContent = state.equipped.mainHand ? (state.equipped.mainHand.name + " (" + (state.equipped.mainHand.dmg || "1d6") + ")") : "Unarmed (1d4)";
+    document.getElementById("doll-oh").textContent = state.equipped.offHand ? (state.equipped.offHand.name + " (" + (state.equipped.offHand.dmg && state.equipped.offHand.dmg !== "0" ? state.equipped.offHand.dmg : "+" + (state.equipped.offHand.ac || 0) + " AC") + ")") : "Empty";
+
+    var grid = document.getElementById("doll-grid");
+    grid.innerHTML = "";
+    for (var i = 0; i < DATA.slots.length; i++) {
+      (function(sl) {
+        var box = document.createElement("div");
+        box.className = "slot-box";
+        var title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = sl.label;
+        box.appendChild(title);
+
+        var eq = state.equipped[sl.id];
+        if (eq) {
+          var nm = document.createElement("div");
+          nm.style.fontWeight = "700";
+          nm.style.color = "#fde68a";
+          nm.textContent = eq.name;
+          box.appendChild(nm);
+          box.appendChild(makeStatBadges(eq));
+          var unBtn = document.createElement("button");
+          unBtn.className = "btn sec";
+          unBtn.style.marginTop = "6px";
+          unBtn.style.padding = "4px 8px";
+          unBtn.style.fontSize = "11px";
+          unBtn.textContent = "Unequip";
+          unBtn.addEventListener("click", function() {
+            state.bag.push(eq);
+            state.equipped[sl.id] = null;
+            renderAll();
+            saveState();
+          });
+          box.appendChild(unBtn);
+        } else {
+          var emp = document.createElement("div");
+          emp.style.color = "var(--muted)";
+          emp.textContent = "Empty Slot";
+          box.appendChild(emp);
+        }
+        grid.appendChild(box);
+      })(DATA.slots[i]);
+    }
+  }
+
+  function equipItem(index) {
+    var item = state.bag[index];
+    if (!item) return;
+    var targetSlot = item.slot || "mainHand";
+    if (item.type === "ring" || targetSlot.indexOf("ring") === 0) {
+      var ringOrder = ["ringL1", "ringR1", "ringL2", "ringR2"];
+      targetSlot = "ringL1";
+      for (var i = 0; i < ringOrder.length; i++) {
+        if (!state.equipped[ringOrder[i]]) {
+          targetSlot = ringOrder[i];
+          break;
+        }
+      }
+    }
+    var prev = state.equipped[targetSlot];
+    state.equipped[targetSlot] = item;
+    state.bag.splice(index, 1);
+    if (prev) {
+      state.bag.push(prev);
+    }
+    renderAll();
+    saveState();
+  }
+
+  function sellBagItem(index) {
+    var item = state.bag[index];
+    if (!item) return;
+    var val = Math.max(5, Math.floor((item.price || 20) * 0.6));
+    state.gold += val;
+    state.bag.splice(index, 1);
+    addLog("sys", "Sold " + item.name + " for " + val + "g.");
+    renderAll();
+    saveState();
+  }
+
+  function renderBag() {
+    var list = document.getElementById("bag-list");
+    list.innerHTML = "";
+    if (state.bag.length === 0) {
+      list.innerHTML = "<div style='color:var(--muted);font-size:12px;'>Your satchel is empty.</div>";
+      return;
+    }
+    for (var i = 0; i < state.bag.length; i++) {
+      (function(idx, item) {
+        var row = document.createElement("div");
+        row.className = "item-row";
+        var left = document.createElement("div");
+        left.style.flex = "1";
+        var nm = document.createElement("div");
+        nm.innerHTML = "<b>" + item.name + "</b> <span style='font-size:11px;color:#f59e0b;'>[" + (item.rarity || "Common") + "]</span>";
+        left.appendChild(nm);
+        left.appendChild(makeStatBadges(item));
+        row.appendChild(left);
+
+        var btns = document.createElement("div");
+        btns.className = "row-flex";
+        if (item.type === "consumable") {
+          var useB = document.createElement("button");
+          useB.className = "btn green";
+          useB.textContent = "Use";
+          useB.addEventListener("click", function() {
+            state.hp = Math.min(state.maxHp, state.hp + 15);
+            state.bag.splice(idx, 1);
+            addLog("sys", "Used " + item.name + " and restored 15 HP!");
+            renderAll();
+            saveState();
+          });
+          btns.appendChild(useB);
+        } else {
+          var eqB = document.createElement("button");
+          eqB.className = "btn blue";
+          eqB.textContent = "Equip";
+          eqB.addEventListener("click", function() {
+            equipItem(idx);
+          });
+          btns.appendChild(eqB);
+        }
+
+        var sellVal = Math.max(5, Math.floor((item.price || 20) * 0.6));
+        var sellB = document.createElement("button");
+        sellB.className = "btn sec";
+        sellB.textContent = "Sell (" + sellVal + "g)";
+        sellB.addEventListener("click", function() {
+          sellBagItem(idx);
+        });
+        btns.appendChild(sellB);
+
+        row.appendChild(btns);
+        list.appendChild(row);
+      })(i, state.bag[i]);
+    }
+  }
+
+  function renderTown() {
+    var shop = document.getElementById("shop-list");
+    shop.innerHTML = "";
+    for (var i = 0; i < DATA.shopItems.length; i++) {
+      (function(it) {
+        var row = document.createElement("div");
+        row.className = "item-row";
+        var left = document.createElement("div");
+        left.style.flex = "1";
+        var nm = document.createElement("div");
+        nm.innerHTML = "<b>" + it.name + "</b> <span style='font-size:11px;color:#f59e0b;'>[" + it.rarity + "]</span>";
+        left.appendChild(nm);
+        left.appendChild(makeStatBadges(it));
+        row.appendChild(left);
+
+        var buyB = document.createElement("button");
+        buyB.className = "btn";
+        buyB.textContent = "Buy " + it.price + "g";
+        buyB.addEventListener("click", function() {
+          if (state.gold < it.price) {
+            addLog("sys", "Not enough gold for " + it.name + "!");
+            return;
+          }
+          state.gold -= it.price;
+          var copy = JSON.parse(JSON.stringify(it));
+          copy.id = it.id + "_" + Date.now();
+          state.bag.push(copy);
+          addLog("sys", "Purchased " + it.name + " for " + it.price + "g.");
+          renderAll();
+          saveState();
+        });
+        row.appendChild(buyB);
+        shop.appendChild(row);
+      })(DATA.shopItems[i]);
+    }
+
+    var sellBox = document.getElementById("sell-list");
+    sellBox.innerHTML = "";
+    if (state.bag.length === 0) {
+      sellBox.innerHTML = "<div style='color:var(--muted);font-size:12px;'>No unequipped items in bag to sell.</div>";
+      return;
+    }
+    for (var j = 0; j < state.bag.length; j++) {
+      (function(idx, item) {
+        var row = document.createElement("div");
+        row.className = "item-row";
+        var sellVal = Math.max(5, Math.floor((item.price || 20) * 0.6));
+        var left = document.createElement("div");
+        left.innerHTML = "<b>" + item.name + "</b> <span style='font-size:11px;color:var(--muted);'>(" + (item.dmg && item.dmg !== "0" ? item.dmg : "+" + (item.ac || 0) + " AC") + ")</span>";
+        row.appendChild(left);
+        var sb = document.createElement("button");
+        sb.className = "btn sec";
+        sb.textContent = "Sell +" + sellVal + "g";
+        sb.addEventListener("click", function() {
+          sellBagItem(idx);
+        });
+        row.appendChild(sb);
+        sellBox.appendChild(row);
+      })(j, state.bag[j]);
+    }
+  }
+
+  function renderSettings() {
+    document.getElementById("set-api-key").value = state.settings.apiKey || "";
+    document.getElementById("set-model").value = state.settings.model || "gemini-3.5-flash-lite";
+    document.getElementById("set-custom-model").value = state.settings.customModel || "";
+    document.getElementById("set-world").value = state.settings.world || "";
+    document.getElementById("set-nat20").checked = !!state.settings.nat20;
+    document.getElementById("set-luck").value = state.settings.luck || 3;
+    document.getElementById("lbl-luck").textContent = state.settings.luck || 3;
+    document.getElementById("set-drop").value = state.settings.dropRate || 3;
+    document.getElementById("lbl-drop").textContent = state.settings.dropRate || 3;
+  }
+
+  function renderAll() {
+    renderHUD();
+    renderStory();
+    renderHero();
+    renderGear();
+    renderBag();
+    renderTown();
+    renderSettings();
+  }
+
+  function rollD20() {
+    if (state.settings.nat20) return 20;
+    return Math.floor(Math.random() * 20) + 1;
+  }
+
+  function buildEquipSummary() {
+    var lines = [];
+    var keys = Object.keys(state.equipped);
+    for (var i = 0; i < keys.length; i++) {
+      var it = state.equipped[keys[i]];
+      if (it) {
+        lines.push(keys[i] + ": " + it.name + " (DMG:" + (it.dmg || "0") + ", AC:+" + (it.ac || 0) + ", Bonus:" + (it.bonus || "None") + ")");
+      }
+    }
+    return lines.length ? lines.join("; ") : "No gear equipped";
+  }
+
+  function buildBagSummary() {
+    if (!state.bag.length) return "Empty";
+    var arr = [];
+    for (var i = 0; i < state.bag.length; i++) {
+      arr.push(state.bag[i].name);
+    }
+    return arr.join(", ");
+  }
+
+  async function submitAction(customText) {
+    var input = document.getElementById("action-input");
+    var text = (customText || input.value || "").trim();
+    if (!text) return;
+
+    state.lastAction = text;
+    input.value = "";
+    state.undoSnapshot = JSON.stringify({
+      hp: state.hp, gold: state.gold, level: state.level,
+      bag: state.bag, equipped: state.equipped,
+      log: state.log.slice(), choices: state.choices.slice()
+    });
+
+    var needsRoll = /(attack|strike|slash|shoot|cast|sneak|dodge|pick|persuade|intimidate|climb|jump|search|dual-wield|stab|parry|block)/i.test(text);
+    var rollNote = "";
+    if (needsRoll) {
+      var d20 = rollD20();
+      rollNote = " [d20 Roll: " + d20 + (d20 === 20 ? " CRITICAL NATURAL 20!" : "") + "]";
+    }
+
+    addLog("user", text + rollNote);
+
+    var key = (state.settings.apiKey || "").trim();
+    if (!key) {
+      addLog("sys", "Offline Demo Mode: Add your Gemini API key in Settings for live AI Dungeon Master responses. You rolled" + (rollNote || " peacefully") + " and press onward!");
+      return;
+    }
+
+    var actBtn = document.getElementById("btn-act");
+    actBtn.disabled = true;
+    actBtn.textContent = "...";
+
+    var modelId = (state.settings.customModel || "").trim() || state.settings.model || "gemini-3.5-flash-lite";
+    var sysPrompt = "You are a D&D 5e Dungeon Master for ToWalkAlone. Hero: " + state.name + ", Level " + state.level + " " + state.race + " " + state.cls + ". HP: " + state.hp + "/" + state.maxHp + ", Total AC: " + calcTotalAC() + ". Equipped Gear: " + buildEquipSummary() + ". Bag Items: " + buildBagSummary() + ". Custom World Rules: " + (state.settings.world || "Classic high fantasy") + ". Loot Luck: " + state.settings.luck + "/5, Drop Rate: " + state.settings.dropRate + "/5. Factor weapon damage dice, armor AC, and special item bonuses into combat outcomes. Always reply with strict JSON only (no markdown fences): {"story":"vivid 2-3 sentence narrative","hpChange":0,"goldChange":0,"xpGain":25,"gainedItems":[{"name":"","type":"weapon|armor|ring|consumable","slot":"mainHand|offHand|head|mask|pauldrons|chest|vambraces|feet|ringL1|none","rarity":"Common|Uncommon|Rare|Epic|Legendary","dmg":"1d8+2 Slashing","ac":0,"bonus":"Special perk","price":40}],"choices":["Option 1","Option 2","Option 3"]}. Leave gainedItems empty [] unless loot is found.";
+
+    var recent = state.log.slice(-6).map(function(m) { return m.role + ": " + m.text; }).join(" | ");
+    var userMsg = "Recent context: " + recent + " | Player action: " + text + rollNote;
+
+    var controller = new AbortController();
+    var timer = setTimeout(function() { controller.abort(); }, 25000);
+
+    try {
+      var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(key), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userMsg }] }],
+          generationConfig: { temperature: 0.85, responseMimeType: "application/json" }
+        })
+      });
+      clearTimeout(timer);
+      var data = await res.json();
+      if (data.error) {
+        addLog("sys", "API Error: " + data.error.message);
+      } else {
+        var rawOut = data.candidates[0].content.parts[0].text;
+        var parsed = JSON.parse(rawOut);
+        if (parsed.hpChange) {
+          state.hp = Math.max(0, Math.min(state.maxHp, state.hp + Number(parsed.hpChange)));
+        }
+        if (parsed.goldChange) {
+          state.gold = Math.max(0, state.gold + Number(parsed.goldChange));
+        }
+        if (Array.isArray(parsed.gainedItems) && parsed.gainedItems.length > 0) {
+          var names = [];
+          for (var g = 0; g < parsed.gainedItems.length; g++) {
+            var gi = parsed.gainedItems[g];
+            if (gi && gi.name) {
+              gi.id = "loot_" + Date.now() + "_" + g;
+              state.bag.push(gi);
+              names.push(gi.name);
+            }
+          }
+          if (names.length > 0) {
+            addLog("sys", "Added to Bag & DM Memory: " + names.join(", "));
+          }
+        }
+        if (Array.isArray(parsed.choices) && parsed.choices.length > 0) {
+          state.choices = parsed.choices;
+        }
+        addLog("dm", parsed.story || "The adventure continues...");
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      addLog("sys", "Connection timeout or parse notice: " + err.message);
+    } finally {
+      actBtn.disabled = false;
+      actBtn.textContent = "Act";
+      renderAll();
+      saveState();
+    }
+  }
+
+  var tabBtns = document.querySelectorAll(".tab");
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener("click", function() {
+      for (var x = 0; x < tabBtns.length; x++) tabBtns[x].classList.remove("active");
+      this.classList.add("active");
+      var target = this.getAttribute("data-tab");
+      var panels = document.querySelectorAll(".panel");
+      for (var y = 0; y < panels.length; y++) panels[y].classList.remove("active");
+      document.getElementById("tab-" + target).classList.add("active");
+    });
+  }
+
+  document.getElementById("btn-act").addEventListener("click", function() { submitAction(); });
+  document.getElementById("action-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") submitAction();
+  });
+  document.getElementById("btn-last").addEventListener("click", function() {
+    if (state.lastAction) {
+      document.getElementById("action-input").value = state.lastAction;
+      document.getElementById("action-input").focus();
+    }
+  });
+  document.getElementById("btn-undo").addEventListener("click", function() {
+    if (!state.undoSnapshot) return;
+    var snap = JSON.parse(state.undoSnapshot);
+    state.hp = snap.hp;
+    state.gold = snap.gold;
+    state.level = snap.level;
+    state.bag = snap.bag;
+    state.equipped = snap.equipped;
+    state.log = snap.log;
+    state.choices = snap.choices;
+    state.undoSnapshot = null;
+    renderAll();
+    saveState();
+  });
+  document.getElementById("btn-new-story").addEventListener("click", function() {
+    startNewRandomStory(true);
+    renderAll();
+  });
+  document.getElementById("btn-apply-name").addEventListener("click", function() {
+    var val = document.getElementById("hero-name-input").value.trim();
+    if (val) {
+      state.name = val;
+      renderAll();
+      saveState();
+    }
+  });
+  document.getElementById("race-select").addEventListener("change", function() {
+    state.race = this.value;
+    renderAll();
+    saveState();
+  });
+  document.getElementById("class-select").addEventListener("change", function() {
+    state.cls = this.value;
+    for (var i = 0; i < DATA.classes.length; i++) {
+      if (DATA.classes[i].name === state.cls) {
+        state.maxHp = DATA.classes[i].hp + (state.level - 1) * 6;
+        state.hp = state.maxHp;
+        state.baseAc = DATA.classes[i].ac;
+      }
+    }
+    renderAll();
+    saveState();
+  });
+  document.getElementById("btn-inn").addEventListener("click", function() {
+    if (state.gold < 10) {
+      addLog("sys", "You need 10g to rest at the Silver Flagon Inn.");
+      return;
+    }
+    state.gold -= 10;
+    state.hp = state.maxHp;
+    addLog("sys", "Rested at the Silver Flagon Inn (-10g). HP fully restored and progress saved!");
+    renderAll();
+    saveState();
+  });
+  document.getElementById("set-luck").addEventListener("input", function() {
+    document.getElementById("lbl-luck").textContent = this.value;
+  });
+  document.getElementById("set-drop").addEventListener("input", function() {
+    document.getElementById("lbl-drop").textContent = this.value;
+  });
+  document.getElementById("btn-save-settings").addEventListener("click", function() {
+    state.settings.apiKey = document.getElementById("set-api-key").value.trim();
+    state.settings.model = document.getElementById("set-model").value;
+    state.settings.customModel = document.getElementById("set-custom-model").value.trim();
+    state.settings.world = document.getElementById("set-world").value.trim();
+    state.settings.nat20 = document.getElementById("set-nat20").checked;
+    state.settings.luck = Number(document.getElementById("set-luck").value);
+    state.settings.dropRate = Number(document.getElementById("set-drop").value);
+    saveState();
+    addLog("sys", "Settings and game progress saved!");
+  });
+  document.getElementById("btn-export").addEventListener("click", function() {
+    var code = btoa(encodeURIComponent(JSON.stringify(state)));
+    var box = document.getElementById("backup-box");
+    box.value = code;
+    box.select();
+    try { navigator.clipboard.writeText(code); } catch (e) {}
+  });
+  document.getElementById("btn-import").addEventListener("click", function() {
+    var code = document.getElementById("backup-box").value.trim();
+    if (!code) return;
+    try {
+      var restored = JSON.parse(decodeURIComponent(atob(code)));
+      if (restored && restored.name) {
+        state = restored;
+        saveState();
+        renderAll();
+        addLog("sys", "Backup save code loaded successfully!");
+      }
+    } catch (e) {
+      addLog("sys", "Invalid backup code.");
+    }
+  });
+
+  loadState();
+  if (!state.log || state.log.length === 0) {
+    startNewRandomStory(false);
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
